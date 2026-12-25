@@ -124,6 +124,12 @@ export const TimesheetCollectionSchema = CollectionSchema.extend({
     .optional()
     .describe(
       "Optional tag names, sent to Kimai as tags[]=a&tags[]=b. Kimai answers HTTP 400 rather than an empty result when a tag name does not exist, so confirm spelling with kimai_list_tags first."
+    ),
+  view: z
+    .enum(["records", "summary"])
+    .optional()
+    .describe(
+      "records (default) returns the entries. summary returns counts and duration_seconds for the requested page only. Stop if pagination_consistent is false. Otherwise follow next_page while has_more is true. Running entries and entries without a usable duration are excluded from the sum and counted separately."
     )
 }).strict();
 

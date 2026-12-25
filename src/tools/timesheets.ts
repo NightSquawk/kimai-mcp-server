@@ -8,6 +8,7 @@ import {
 } from "../schemas/resources.js";
 import { registerCollectionReadTool, registerEntityReadTool } from "./read-tools.js";
 import { flag, list } from "./query.js";
+import { formatTimesheetSummary, summarizeTimesheetPage } from "./timesheet-summary.js";
 
 const TIMESHEET_FIELDS = [
   "id",
@@ -28,7 +29,7 @@ export function registerTimesheetTools(server: McpServer, client: KimaiClient): 
     name: "kimai_list_timesheets",
     title: "List Kimai Timesheets",
     description:
-      'List Kimai timesheet entries from /api/timesheets. Filters: user (pass "all" for every user, otherwise only the token owner\'s entries are returned), users, customer(s), project(s), activity(s), begin, end, modified_after, exported, active, billable, tags, term, and sorting. Kimai returns HTTP 400 for a tag name that does not exist, so verify tags with kimai_list_tags. This tool is read-only.',
+      'List Kimai timesheet entries from /api/timesheets. Filters: user (pass "all" for every user, otherwise only the token owner\'s entries are returned), users, customer(s), project(s), activity(s), begin, end, modified_after, exported, active, billable, tags, term, and sorting. Kimai returns HTTP 400 for a tag name that does not exist, so verify tags with kimai_list_tags. When only counts or a duration sum are needed, view "summary" returns them for the requested page without the records. This tool is read-only.',
     inputSchema: TimesheetCollectionSchema.shape,
     path: () => "/api/timesheets",
     query: (params) => ({
@@ -56,7 +57,12 @@ export function registerTimesheetTools(server: McpServer, client: KimaiClient): 
       tags: list(params.tags)
     }),
     preferredFields: TIMESHEET_FIELDS,
-    heading: "Kimai Timesheets"
+    heading: "Kimai Timesheets",
+    summarize: (params, response) => {
+      if (params.view !== "summary") return undefined;
+      const data = summarizeTimesheetPage(response, params.page as number, params.size as number);
+      return { data, markdown: formatTimesheetSummary(data) };
+    }
   });
 
   registerEntityReadTool(server, client, {

@@ -29,6 +29,7 @@
   ],
   "scripts": {
     "build": "tsc && shx rm -rf dist/catalog-kimai && shx cp -r src/catalog-kimai dist/catalog-kimai && shx chmod +x dist/index.js",
+    "test": "node --import tsx --test test/timesheet-summary.test.ts",
     "start": "node dist/index.js",
     "dev": "tsx src/index.ts",
     "clean": "rimraf dist",

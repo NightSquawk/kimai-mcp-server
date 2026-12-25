@@ -1,6 +1,6 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import type { z } from "zod";
-import type { KimaiClient } from "../services/kimai-client.js";
+import type { KimaiClient, KimaiResponse } from "../services/kimai-client.js";
 import { formatApiError } from "../services/errors.js";
 import type { ResponseFormat } from "../types.js";
 import { formatResponse, makeToolResponse, paginateResponse, summarizeRecord, extractItems } from "./format.js";
@@ -23,6 +23,14 @@ type CollectionReadOptions = {
    * numbers Kimai had never applied. Those tools now report a plain count.
    */
   paginated?: boolean;
+  /**
+   * Optional reduced view of a page. Returns undefined when the caller did not
+   * ask for it, which leaves the normal record response untouched.
+   */
+  summarize?: (
+    params: ToolParams,
+    response: KimaiResponse<unknown>
+  ) => { data: Record<string, unknown>; markdown: string } | undefined;
 };
 
 type CollectionParams = {
@@ -59,6 +67,12 @@ export function registerCollectionReadTool(
           ...options.query?.(params)
         });
 
+        const summary = options.summarize?.(params, response);
+        if (summary) {
+          const text = paging.response_format === "json" ? JSON.stringify(summary.data) : summary.markdown;
+          return makeToolResponse(summary.data, text);
+        }
+
         if (!paginated) {
           const items = extractItems(response.data);
           const data = { count: items.length, items };
@@ -94,7 +108,7 @@ export function registerCollectionReadTool(
 export function registerEntityReadTool(
   server: McpServer,
   client: KimaiClient,
-  options: Omit<CollectionReadOptions, "query" | "preferredFields" | "paginated"> & {
+  options: Omit<CollectionReadOptions, "query" | "preferredFields" | "paginated" | "summarize"> & {
     preferredFields: string[];
     query?: (params: ToolParams) => Record<string, unknown> | undefined;
   }

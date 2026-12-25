@@ -5,6 +5,17 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- **Page summaries for `kimai_list_timesheets`.** `view: "summary"` returns counts
+  and `duration_seconds` for the requested page without the records. Running
+  entries and entries without a usable duration are excluded from the sum and
+  counted separately, and `covers_all_matches` is true only when Kimai's own
+  totals prove that the page holds every match. The default response and the
+  request sent to Kimai are unchanged.
+
 ## [0.4.0] - 2026-09-17
 
 The catalog knows which Kimai each endpoint needs, and six endpoints from Kimai

@@ -210,6 +210,33 @@ kimai_stop_timesheet            Stop a running entry            (write)
 kimai_delete_timesheet          Delete an entry                 (delete)
 ```
 
+#### Timesheet page summaries
+
+For counts or a duration sum, pass `view: "summary"` with the same filters.
+
+```
+kimai_list_timesheets { "begin": "2026-08-01T00:00:00", "size": 500, "view": "summary" }
+```
+
+The result describes **one page**. Omitting `user` preserves the token owner's scope.
+
+| Field | Meaning |
+|---|---|
+| `total`, `count`, `page`, `size`, `has_more`, `next_page`, `total_pages` | Paging, as in the normal response. `total` is `null` if Kimai did not report one |
+| `covers_all_matches` | `true` only when Kimai's totals prove this page holds every match |
+| `pagination_consistent` | `false` flags contradictory page metadata. Check the records before combining pages |
+| `duration_seconds`, `duration_count` | Sum of the durations Kimai reports for stopped entries, and how many were summed |
+| `active_count` | Running entries, excluded from the sum |
+| `missing_duration_count` | Stopped entries with no usable duration, excluded from the sum |
+| `duration_complete` | `true` when every entry on the page was summed |
+| `user_ids` | Whose entries are on the page |
+
+For a report total, follow `next_page` until `has_more` is `false`, keeping
+filters and sorting fixed. Stop if a page repeats or the metadata conflicts.
+Reconcile counts with `total` when available. The duration is partial if any
+page has `duration_complete: false`. Entries changed while paging can shift
+between pages. A summary fetches the same page from Kimai and reduces the reply size.
+
 ### Catalog (3)
 
 Everything else in the Kimai API, through three generic tools backed by a
@@ -247,7 +274,7 @@ about 700. The 13 curated tools are the ones worth paying for individually,
 because their schema descriptions prevent measured, silent failures that a
 generic endpoint listing cannot describe.
 
-Measured `tools/list` payload: **25,563 bytes across 16 tools**, down from 99,802
+Measured `tools/list` payload: **26,061 bytes across 16 tools**, down from 99,802
 bytes across 66 in 0.2.0.
 
 ## API coverage
